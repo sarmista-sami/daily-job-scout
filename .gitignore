@@ -1,0 +1,25 @@
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+
+# Visual Studio cache (contains local machine paths)
+.vs/
+
+# Local machine-specific Claude settings
+.claude/settings.local.json
+
+# Secrets — API tokens, credentials (NEVER commit)
+secrets.txt
+*.secret
+.env
+.env.*
+
+# Personal data (PII)
+cv.txt
+
+# Prompt drafts / scratch
+prompt.txt
+normalprompt.txt
+.tmp_*.py
