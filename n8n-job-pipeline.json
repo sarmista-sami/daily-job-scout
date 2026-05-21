@@ -1,0 +1,1251 @@
+{
+  "updatedAt": "2026-05-22T00:00:00.000Z",
+  "createdAt": "2026-05-19T20:19:34.026Z",
+  "id": "STKBvyt7GL97n1de",
+  "name": "Job Search Pipeline – Stages 1–3",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 📋 Before Running\n\n1. Open **Set Variables** node\n2. Replace ALL placeholder values:\n   - `JOB_TITLE` → your target role\n   - `APIFY_TOKEN` → from apify.com/account/integrations\n   - `NOTION_TOKEN` → from notion.so/my-integrations\n   - `SEEN_JOBS_DB_ID` → 32-char ID from Notion Seen Jobs DB URL\n   - `DIGEST_DB_ID` → 32-char ID from Notion Digest DB URL\n   - `CV_TEXT` → full plain text CV\n   - `RECIPIENT_EMAIL` → where to send digest\n3. Click **Test Workflow** (not Activate) for first run\n4. Check Apify dashboard to confirm actor ran\n5. Check Notion Seen Jobs DB — rows should appear after first successful run",
+        "height": 280,
+        "width": 360,
+        "color": 3
+      },
+      "id": "dea7c876-3184-4373-8144-48478b7a4793",
+      "name": "Sticky Note – Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🌐 5 Parallel Scraper Branches\n\nEach branch normalises to Raw Job Schema:\n`url, title, company, company_domain,`\n`location, date_posted, description, source`\n\nSources: linkedin | werkdotNL | indeedNL |\nnationalevacaturebank | company_direct\n\nAll branches converge at **Merge All Sources**.",
+        "height": 220,
+        "width": 360,
+        "color": 5
+      },
+      "id": "53d32269-0e37-4fc7-b6a3-685f2035e7a4",
+      "name": "Sticky Note – Scrapers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ▶️ Stage 4 Connects Here\n\nThe **✅ New Jobs** node outputs individual job items — one per new role found.\n\nEach item has:\n`url, url_clean, title, company,`\n`company_domain, location, date_posted,`\n`description, source, is_new_job, rank`\n\nNext: add Gemini enrichment (Dutch tag + WFH mode) then CV scoring.",
+        "height": 200,
+        "width": 320,
+        "color": 4
+      },
+      "id": "db4ab230-f550-4272-9a93-69be48ca1eab",
+      "name": "Sticky Note – Stage 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        },
+        "timezone": "Europe/Amsterdam"
+      },
+      "id": "b7e15b2e-e595-4869-bcad-2a9b6b81b2a7",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "var-01",
+              "name": "JOB_TITLE",
+              "value": "Senior Consultant",
+              "type": "string"
+            },
+            {
+              "id": "var-02",
+              "name": "APIFY_TOKEN",
+              "value": "YOUR_APIFY_TOKEN",
+              "type": "string"
+            },
+            {
+              "id": "var-03",
+              "name": "NOTION_TOKEN",
+              "value": "YOUR_NOTION_TOKEN",
+              "type": "string"
+            },
+            {
+              "id": "var-04",
+              "name": "SEEN_JOBS_DB_ID",
+              "value": "365e035dcd01801cbd3fd725bc0d525f",
+              "type": "string"
+            },
+            {
+              "id": "var-05",
+              "name": "DIGEST_DB_ID",
+              "value": "367e035dcd0181689a50df7be03885e8",
+              "type": "string"
+            },
+            {
+              "id": "var-06",
+              "name": "CV_TEXT",
+              "value": "PASTE_FULL_PLAIN_TEXT_CV_HERE",
+              "type": "string"
+            },
+            {
+              "id": "var-07",
+              "name": "RECIPIENT_EMAIL",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "var-08",
+              "name": "GEMINI_KEY",
+              "value": "YOUR_GEMINI_KEY",
+              "type": "string"
+            },
+            {
+              "id": "var-09",
+              "name": "HUNTER_KEY",
+              "value": "YOUR_HUNTER_KEY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e32d0fd9-e497-439f-a2ac-c86e0afeaa08",
+      "name": "Set Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tasks 1.1, 1.2: derive JOB_TITLE_ENCODED (URL-encoded JOB_TITLE).\n// Forwards all Set Variables values so downstream branches can read them.\nconst vars = items[0].json;\nreturn [{\n  json: {\n    ...vars,\n    JOB_TITLE_ENCODED: encodeURIComponent(vars.JOB_TITLE || '')\n  }\n}];"
+      },
+      "id": "f0a10001-0001-0001-0001-000000000001",
+      "name": "URL Encode JOB_TITLE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        600
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/curious_coder~linkedin-jobs-scraper/runs?token={{ $('Set Variables').first().json.APIFY_TOKEN }}",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?keywords={{ encodeURIComponent($('Set Variables').first().json.JOB_TITLE) }}&location=Netherlands&f_TPR=r604800\",\n    \"https://www.linkedin.com/jobs/search/?keywords={{ encodeURIComponent($('Set Variables').first().json.JOB_TITLE) }}&location=Amsterdam&f_TPR=r604800\",\n    \"https://www.linkedin.com/jobs/search/?keywords={{ encodeURIComponent($('Set Variables').first().json.JOB_TITLE + ' remote') }}&location=Netherlands&f_TPR=r604800\"\n  ],\n  \"count\": 50,\n  \"scrapeCompany\": false,\n  \"maxConcurrency\": 2\n}",
+        "options": {}
+      },
+      "id": "a1000001-0001-0001-0001-000000000001",
+      "name": "LinkedIn – Start Apify Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "amount": 5
+      },
+      "id": "a1000002-0001-0001-0001-000000000002",
+      "name": "LinkedIn – Wait 5s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        120
+      ],
+      "webhookId": "li-wait-1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('LinkedIn – Start Apify Run').first().json.data.id }}?token={{ $('Set Variables').first().json.APIFY_TOKEN }}",
+        "options": {}
+      },
+      "id": "a1000003-0001-0001-0001-000000000003",
+      "name": "LinkedIn – Poll Run Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "li-status-check",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000004-0001-0001-0001-000000000004",
+      "name": "LinkedIn – IF Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('LinkedIn – Start Apify Run').first().json.data.id }}/dataset/items?token={{ $('Set Variables').first().json.APIFY_TOKEN }}&format=json",
+        "options": {}
+      },
+      "id": "a1000005-0001-0001-0001-000000000005",
+      "name": "LinkedIn – Fetch Dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 2.4: Normalise LinkedIn (Apify curious_coder/linkedin-jobs-scraper) output to Raw Job Schema.\nlet jobs = [];\nif (Array.isArray(items[0]?.json)) {\n  jobs = items[0].json;\n} else if (items[0]?.json?.items && Array.isArray(items[0].json.items)) {\n  jobs = items[0].json.items;\n} else {\n  jobs = items.map(i => i.json).filter(Boolean);\n}\n\nreturn jobs.map(j => ({\n  json: {\n    url:            j.jobUrl || j.url || j.applyUrl || '',\n    title:          j.title || j.jobTitle || j.position || '',\n    company:        j.companyName || j.company || '',\n    company_domain: ((j.companyUrl || j.companyLinkedinUrl || '')\n                      .replace(/https?:\\/\\/(www\\.)?/, '')\n                      .split('/')[0]) || '',\n    location:       j.location || j.jobLocation || '',\n    date_posted:    j.postedAt || j.datePosted || j.publishedAt\n                    || new Date().toISOString().split('T')[0],\n    description:    (j.description || j.jobDescription || j.descriptionText || '')\n                      .substring(0, 4000),\n    source:         'linkedin'\n  }\n})).filter(j => j.json.url && j.json.title);"
+      },
+      "id": "a1000006-0001-0001-0001-000000000006",
+      "name": "Normalise LinkedIn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        60
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.werk.nl/werk_nl/zoeken?query={{ $json.JOB_TITLE_ENCODED }}&resultaten=50",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "b2000001-0002-0002-0002-000000000001",
+      "name": "Werk.nl – HTTP GET",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        380
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "title",
+              "cssSelector": ".vacancy-title, h2 a, a.vacancy-link",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "url",
+              "cssSelector": ".vacancy-title a, h2 a, a.vacancy-link",
+              "returnArray": true,
+              "returnValue": "attribute",
+              "attribute": "href"
+            },
+            {
+              "key": "company",
+              "cssSelector": ".vacancy-employer, .employer-name",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "location",
+              "cssSelector": ".vacancy-location, .location",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "date",
+              "cssSelector": ".vacancy-date, .date-posted, time",
+              "returnArray": true,
+              "returnValue": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2000002-0002-0002-0002-000000000002",
+      "name": "Werk.nl – HTML Extract",
+      "type": "n8n-nodes-base.htmlExtract",
+      "typeVersion": 1,
+      "position": [
+        896,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 3.3: Normalise Werk.nl extracted parallel arrays into per-job Raw Job Schema items.\nconst e = items[0]?.json || {};\nconst titles    = e.title    || [];\nconst urls      = e.url      || [];\nconst companies = e.company  || [];\nconst locations = e.location || [];\nconst dates     = e.date     || [];\nconst today = new Date().toISOString().split('T')[0];\n\nconst out = [];\nfor (let i = 0; i < titles.length; i++) {\n  const u = (urls[i] || '').trim();\n  const fullUrl = u.startsWith('http') ? u : ('https://www.werk.nl' + u);\n  out.push({ json: {\n    url:            fullUrl,\n    title:          (titles[i] || '').trim(),\n    company:        (companies[i] || '').trim(),\n    company_domain: '',\n    location:       (locations[i] || '').trim(),\n    date_posted:    (dates[i] || today).trim(),\n    description:    '',\n    source:         'werkdotNL'\n  }});\n}\nreturn out.filter(j => j.json.url && j.json.title);"
+      },
+      "id": "b2000003-0002-0002-0002-000000000003",
+      "name": "Normalise Werk.nl",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/misceres~indeed-scraper/runs?token={{ $('Set Variables').first().json.APIFY_TOKEN }}",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"country\": \"NL\",\n  \"position\": \"{{ $('Set Variables').first().json.JOB_TITLE }}\",\n  \"maxItems\": 50\n}",
+        "options": {}
+      },
+      "id": "c3000001-0003-0003-0003-000000000001",
+      "name": "Indeed NL – Start Apify Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        640
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "amount": 5
+      },
+      "id": "c3000002-0003-0003-0003-000000000002",
+      "name": "Indeed NL – Wait 5s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        640
+      ],
+      "webhookId": "in-wait-1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('Indeed NL – Start Apify Run').first().json.data.id }}?token={{ $('Set Variables').first().json.APIFY_TOKEN }}",
+        "options": {}
+      },
+      "id": "c3000003-0003-0003-0003-000000000003",
+      "name": "Indeed NL – Poll Run Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        640
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "in-status-check",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3000004-0003-0003-0003-000000000004",
+      "name": "Indeed NL – IF Succeeded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('Indeed NL – Start Apify Run').first().json.data.id }}/dataset/items?token={{ $('Set Variables').first().json.APIFY_TOKEN }}&format=json",
+        "options": {}
+      },
+      "id": "c3000005-0003-0003-0003-000000000005",
+      "name": "Indeed NL – Fetch Dataset",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        580
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 4.4: Normalise Indeed NL (Apify misceres/indeed-scraper) output to Raw Job Schema.\nlet jobs = [];\nif (Array.isArray(items[0]?.json)) {\n  jobs = items[0].json;\n} else if (items[0]?.json?.items && Array.isArray(items[0].json.items)) {\n  jobs = items[0].json.items;\n} else {\n  jobs = items.map(i => i.json).filter(Boolean);\n}\n\nreturn jobs.map(j => ({\n  json: {\n    url:            j.url || j.jobUrl || j.externalApplyLink || '',\n    title:          j.positionName || j.title || '',\n    company:        j.company || j.companyName || '',\n    company_domain: '',\n    location:       j.location || j.jobLocation || '',\n    date_posted:    j.postedAt || j.postingDateParsed || j.datePosted\n                    || new Date().toISOString().split('T')[0],\n    description:    (j.description || j.descriptionText || '').substring(0, 4000),\n    source:         'indeedNL'\n  }\n})).filter(j => j.json.url && j.json.title);"
+      },
+      "id": "c3000006-0003-0003-0003-000000000006",
+      "name": "Normalise Indeed NL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        580
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.nationalevacaturebank.nl/vacature/zoeken?query={{ $json.JOB_TITLE_ENCODED }}&location=Nederland",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "d4000001-0004-0004-0004-000000000001",
+      "name": "NVB – HTTP GET",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        900
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "title",
+              "cssSelector": ".vacancy-title",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "url",
+              "cssSelector": ".vacancy-title a, a.vacancy-link",
+              "returnArray": true,
+              "returnValue": "attribute",
+              "attribute": "href"
+            },
+            {
+              "key": "company",
+              "cssSelector": ".vacancy-company",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "location",
+              "cssSelector": ".vacancy-location",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "date",
+              "cssSelector": ".vacancy-date",
+              "returnArray": true,
+              "returnValue": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d4000002-0004-0004-0004-000000000002",
+      "name": "NVB – HTML Extract",
+      "type": "n8n-nodes-base.htmlExtract",
+      "typeVersion": 1,
+      "position": [
+        896,
+        900
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 5.3: Normalise Nationalevacaturebank extracted arrays into Raw Job Schema items.\nconst e = items[0]?.json || {};\nconst titles    = e.title    || [];\nconst urls      = e.url      || [];\nconst companies = e.company  || [];\nconst locations = e.location || [];\nconst dates     = e.date     || [];\nconst today = new Date().toISOString().split('T')[0];\n\nconst out = [];\nfor (let i = 0; i < titles.length; i++) {\n  const u = (urls[i] || '').trim();\n  const fullUrl = u.startsWith('http') ? u : ('https://www.nationalevacaturebank.nl' + u);\n  out.push({ json: {\n    url:            fullUrl,\n    title:          (titles[i] || '').trim(),\n    company:        (companies[i] || '').trim(),\n    company_domain: '',\n    location:       (locations[i] || '').trim(),\n    date_posted:    (dates[i] || today).trim(),\n    description:    '',\n    source:         'nationalevacaturebank'\n  }});\n}\nreturn out.filter(j => j.json.url && j.json.title);"
+      },
+      "id": "d4000003-0004-0004-0004-000000000003",
+      "name": "Normalise NVB",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        900
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 6.1: Hardcoded array of 27 company career pages.\n// Selectors default to a permissive fallback that captures most job/career anchor links.\n// Selectors can be tightened per-site later by inspecting each page.\nconst fallback = 'a[href*=\"job\"], a[href*=\"career\"], a[href*=\"vacature\"]';\nconst companies = [\n  { company: 'Wipro',              url: 'https://careers.wipro.com/careers-home/jobs?location=Netherlands',          selector: fallback },\n  { company: 'Deloitte',           url: 'https://www.deloitte.com/nl/en/careers/search-jobs.html',                    selector: fallback },\n  { company: 'Accenture Strategy', url: 'https://www.accenture.com/nl-en/careers/jobsearch',                          selector: fallback },\n  { company: 'EY',                 url: 'https://careers.ey.com/ey/jobs?query=&location=Netherlands',                 selector: fallback },\n  { company: 'Capgemini',          url: 'https://www.capgemini.com/nl-nl/carriere/vacatures/',                        selector: fallback },\n  { company: 'Atos',               url: 'https://atos.net/en/careers',                                                selector: fallback },\n  { company: 'Cognizant',          url: 'https://careers.cognizant.com/global/en/search-results?location=Netherlands', selector: fallback },\n  { company: 'Devoteam',           url: 'https://www.devoteam.com/careers/',                                          selector: fallback },\n  { company: 'BCG',                url: 'https://careers.bcg.com/job-search?location=Netherlands',                    selector: fallback },\n  { company: 'Oliver Wyman',       url: 'https://careers.oliverwyman.com/search/?locationsearch=Netherlands',         selector: fallback },\n  { company: 'ServiceNow',         url: 'https://careers.servicenow.com/careers/jobs?location=Netherlands',           selector: fallback },\n  { company: 'KPMG',               url: 'https://www.kpmg.com/nl/en/home/careers/vacatures.html',                     selector: fallback },\n  { company: 'NTT DATA',           url: 'https://careers.nttdata.com/global/en/search-results?location=Netherlands',  selector: fallback },\n  { company: 'Korn Ferry',         url: 'https://www.kornferry.com/about-us/careers',                                 selector: fallback },\n  { company: 'Fujitsu',            url: 'https://jobs.fujitsu.com/search/?locationsearch=Netherlands',                selector: fallback },\n  { company: 'Signify',            url: 'https://www.careers.signify.com/search/?locationsearch=Netherlands',         selector: fallback },\n  { company: 'Metyis',             url: 'https://www.metyis.com/careers/',                                            selector: fallback },\n  { company: 'Kantar',             url: 'https://www.kantar.com/careers/job-search/?location=Netherlands',            selector: fallback },\n  { company: 'Kyndryl',            url: 'https://www.kyndryl.com/nl/en/careers/jobs',                                 selector: fallback },\n  { company: 'Xebia',              url: 'https://xebia.com/careers/',                                                 selector: fallback },\n  { company: 'Gartner',            url: 'https://jobs.gartner.com/jobs?location=Netherlands',                         selector: fallback },\n  { company: 'Riverflex',          url: 'https://riverflex.com/our-work/careers/',                                    selector: fallback },\n  { company: 'Sia Partners',       url: 'https://www.sia-partners.com/en/careers/job-offers?location=Netherlands',    selector: fallback },\n  { company: 'AvePoint',           url: 'https://www.avepoint.com/company/careers/',                                  selector: fallback },\n  { company: 'Alvarez & Marsal',   url: 'https://www.alvarezandmarsal.com/careers',                                   selector: fallback },\n  { company: 'HCLTech',            url: 'https://www.hcltech.com/careers',                                            selector: fallback },\n  { company: 'TCS',                url: 'https://ibegin.tcs.com/iBegin/jobs/',                                        selector: fallback }\n];\nreturn companies.map(c => ({ json: c }));"
+      },
+      "id": "e5000001-0005-0005-0005-000000000001",
+      "name": "Company List (27)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        1180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "e5000002-0005-0005-0005-000000000002",
+      "name": "Split Companies (batch 1)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        1180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "e5000003-0005-0005-0005-000000000003",
+      "name": "Company – HTTP GET",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        1180
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "titles",
+              "cssSelector": "={{ $('Split Companies (batch 1)').item.json.selector }}",
+              "returnArray": true,
+              "returnValue": "text"
+            },
+            {
+              "key": "urls",
+              "cssSelector": "={{ $('Split Companies (batch 1)').item.json.selector }}",
+              "returnArray": true,
+              "returnValue": "attribute",
+              "attribute": "href"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e5000004-0005-0005-0005-000000000004",
+      "name": "Company – HTML Extract",
+      "type": "n8n-nodes-base.htmlExtract",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        1180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 6.5: Normalise company-page extracted anchors into Raw Job Schema items.\n// Company name and base URL come from the current Split In Batches item.\nconst ctx = $('Split Companies (batch 1)').item.json;\nconst company = ctx.company || '';\nlet baseDomain = '', origin = '';\ntry {\n  const u = new URL(ctx.url);\n  baseDomain = u.hostname.replace(/^www\\./, '');\n  origin = u.origin;\n} catch (e) {}\n\nconst e2 = items[0]?.json || {};\nconst titles = e2.titles || [];\nconst urls   = e2.urls   || [];\nconst today  = new Date().toISOString().split('T')[0];\n\nconst out = [];\nfor (let i = 0; i < urls.length; i++) {\n  const rawUrl = (urls[i] || '').trim();\n  if (!rawUrl) continue;\n  const fullUrl = rawUrl.startsWith('http')\n    ? rawUrl\n    : (rawUrl.startsWith('/') ? (origin + rawUrl) : (origin + '/' + rawUrl));\n  const title = (titles[i] || '').trim();\n  if (!title) continue;\n  out.push({ json: {\n    url:            fullUrl,\n    title:          title,\n    company:        company,\n    company_domain: baseDomain,\n    location:       'Netherlands',\n    date_posted:    today,\n    description:    '',\n    source:         'company_direct'\n  }});\n}\nreturn out;"
+      },
+      "id": "e5000005-0005-0005-0005-000000000005",
+      "name": "Normalise Company",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        1180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Task 6.6: After the Split In Batches loop completes, this node emits all\n// normalised items collected across batches as one array for downstream merge.\nreturn items;"
+      },
+      "id": "e5000006-0005-0005-0005-000000000006",
+      "name": "Aggregate Company Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        1180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "id": "f9000001-0009-0009-0009-000000000001",
+      "name": "Merge All Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2240,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Step 1: Normalise each URL to a stable, canonical form\n// Step 2: Drop duplicates within this run (same job from two sources)\nconst seen = new Set();\n\nconst result = items\n  .map(item => {\n    const raw = item.json.url || '';\n    const clean = raw\n      .split('?')[0]\n      .split('#')[0]\n      .toLowerCase()\n      .trim()\n      .replace(/\\/+$/, '');\n    return { json: { ...item.json, url_clean: clean } };\n  })\n  .filter(item => {\n    if (!item.json.url_clean) return false;\n    if (seen.has(item.json.url_clean)) return false;\n    seen.add(item.json.url_clean);\n    return true;\n  });\n\nif (result.length === 0) {\n  return [{ json: { is_new_job: false, new_jobs_count: 0, message: 'No jobs after dedup.' } }];\n}\nreturn result;"
+      },
+      "id": "9d790511-96b9-4f6d-b039-8ae0d2e6d8e8",
+      "name": "URL Clean and Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        600
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.notion.com/v1/databases/{{ $('Set Variables').first().json.SEEN_JOBS_DB_ID }}/query",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Set Variables').first().json.NOTION_TOKEN }}"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "c15f5e20-1125-4db3-bdcc-55b48f713e67",
+      "name": "Notion – Fetch Seen Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        600
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const notionResults = items[0]?.json?.results || [];\nconst seenUrls = new Set(\n  notionResults\n    .map(page => {\n      const titleArr = page?.properties?.url_clean?.title;\n      return Array.isArray(titleArr) ? (titleArr[0]?.plain_text || '') : '';\n    })\n    .filter(Boolean)\n);\n\nconst allJobs = $('URL Clean and Dedup').all();\nconst newJobs = allJobs.filter(\n  item => item.json.url_clean && !seenUrls.has(item.json.url_clean)\n);\n\nif (newJobs.length === 0) {\n  return [{ json: { is_new_job: false, new_jobs_count: 0, message: 'No new jobs found today.' } }];\n}\n\nreturn newJobs.map((item, index) => ({\n  json: { ...item.json, is_new_job: true, new_jobs_count: newJobs.length, rank: index + 1 }\n}));"
+      },
+      "id": "794877d9-03c0-4035-aa10-d2af00aff8dc",
+      "name": "Cross-Run Filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        600
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-01",
+              "leftValue": "={{ $json.is_new_job }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ce1796f2-e9b1-40c1-9a36-98ca609d5f02",
+      "name": "IF New Jobs Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        600
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "cb76c449-cce7-4f58-81b5-efd3ae7a06f6",
+      "name": "✅ New Jobs – Connect Stage 4 Here",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3360,
+        480
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e80dff79-c809-44d7-8db7-b55e4390cce4",
+      "name": "ℹ️ No New Jobs Today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3360,
+        720
+      ]
+    }
+  ],
+  "connections": {
+    "Daily Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Variables": {
+      "main": [
+        [
+          {
+            "node": "URL Encode JOB_TITLE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "URL Encode JOB_TITLE": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn – Start Apify Run",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Werk.nl – HTTP GET",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Indeed NL – Start Apify Run",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "NVB – HTTP GET",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Company List (27)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn – Start Apify Run": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn – Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn – Wait 5s": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn – Poll Run Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn – Poll Run Status": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn – IF Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn – IF Succeeded": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn – Fetch Dataset",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LinkedIn – Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn – Fetch Dataset": {
+      "main": [
+        [
+          {
+            "node": "Normalise LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Merge All Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Werk.nl – HTTP GET": {
+      "main": [
+        [
+          {
+            "node": "Werk.nl – HTML Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Werk.nl – HTML Extract": {
+      "main": [
+        [
+          {
+            "node": "Normalise Werk.nl",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise Werk.nl": {
+      "main": [
+        [
+          {
+            "node": "Merge All Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Indeed NL – Start Apify Run": {
+      "main": [
+        [
+          {
+            "node": "Indeed NL – Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indeed NL – Wait 5s": {
+      "main": [
+        [
+          {
+            "node": "Indeed NL – Poll Run Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indeed NL – Poll Run Status": {
+      "main": [
+        [
+          {
+            "node": "Indeed NL – IF Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indeed NL – IF Succeeded": {
+      "main": [
+        [
+          {
+            "node": "Indeed NL – Fetch Dataset",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Indeed NL – Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Indeed NL – Fetch Dataset": {
+      "main": [
+        [
+          {
+            "node": "Normalise Indeed NL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise Indeed NL": {
+      "main": [
+        [
+          {
+            "node": "Merge All Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "NVB – HTTP GET": {
+      "main": [
+        [
+          {
+            "node": "NVB – HTML Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NVB – HTML Extract": {
+      "main": [
+        [
+          {
+            "node": "Normalise NVB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise NVB": {
+      "main": [
+        [
+          {
+            "node": "Merge All Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Company List (27)": {
+      "main": [
+        [
+          {
+            "node": "Split Companies (batch 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Companies (batch 1)": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Company Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Company – HTTP GET",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company – HTTP GET": {
+      "main": [
+        [
+          {
+            "node": "Company – HTML Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company – HTML Extract": {
+      "main": [
+        [
+          {
+            "node": "Normalise Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise Company": {
+      "main": [
+        [
+          {
+            "node": "Split Companies (batch 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Company Results": {
+      "main": [
+        [
+          {
+            "node": "Merge All Sources",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Merge All Sources": {
+      "main": [
+        [
+          {
+            "node": "URL Clean and Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "URL Clean and Dedup": {
+      "main": [
+        [
+          {
+            "node": "Notion – Fetch Seen Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion – Fetch Seen Jobs": {
+      "main": [
+        [
+          {
+            "node": "Cross-Run Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cross-Run Filter": {
+      "main": [
+        [
+          {
+            "node": "IF New Jobs Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF New Jobs Found": {
+      "main": [
+        [
+          {
+            "node": "✅ New Jobs – Connect Stage 4 Here",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ℹ️ No New Jobs Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "n8n-parallel-scrapers-v1",
+  "activeVersionId": null,
+  "versionCounter": 20,
+  "triggerCount": 0,
+  "tags": [],
+  "parentFolder": null,
+  "activeVersion": null
+}
