@@ -1,0 +1,1 @@
+{"id":"int-5a00aef7","kind":"field_change","created_at":"2026-05-22T21:17:10.0829493Z","actor":"Sarmista Priyadarshini","issue_id":"sam-career-e3d","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"30/31 tasks complete. JSON workflow built and validated (37 nodes, 32 connections). Task 7.2 manual test deferred to user via n8n UI."}}

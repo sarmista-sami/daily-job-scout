@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "sam_career",
+  "project_id": "6fc79126-4dd3-4760-bd6a-f0a96a758bc1"
+}
