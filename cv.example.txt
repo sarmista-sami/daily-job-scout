@@ -1,0 +1,35 @@
+// CV input template.
+//
+// The pipeline scores every job against your CV. Your CV is an INPUT, not part
+// of this repo — it is never committed.
+//
+//   1. Copy this file to `cv.txt`   (cv.txt is gitignored)
+//   2. Replace everything below with your full CV as plain text
+//   3. Paste that same text into the `CV_TEXT` workflow variable in n8n
+//      (Set Variables node) — or wire n8n to read it from your own store.
+//
+// Keep it plain text. No markdown, no PDF. One continuous document is fine.
+
+Full Name — Headline / Target Title
+
+Contact: email | phone | city, country | LinkedIn
+
+Professional summary
+<2–3 sentences: who you are, years of experience, focus area.>
+
+Experience
+<Company>, <Location> — <Title> (<start> – <end>)
+  - <Achievement with metric>
+  - <Achievement with metric>
+
+<Company>, <Location> — <Title> (<start> – <end>)
+  - <Achievement with metric>
+
+Education
+<Institution> — <Degree> (<years>)
+
+Skills
+<comma-separated list of relevant skills / tools>
+
+Languages
+<language (level), ...>
